@@ -1,0 +1,623 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FISH × TECH Hackathon アワード発表</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+JP:wght@700;900&family=Montserrat:wght@900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            var(--ocean-dark): #000B18;
+            var(--ocean-mid): #003366;
+            var(--ocean-light): #005B99;
+        }
+
+        body {
+            font-family: 'Noto Serif JP', serif;
+            background: linear-gradient(to bottom, #000B18 0%, #003366 60%, #005B99 100%);
+            color: white;
+            overflow: hidden;
+            margin: 0;
+            height: 100vh;
+            width: 100vw;
+            user-select: none;
+        }
+
+        /* 英字用フォント（Congratulations等に使用） */
+        .font-eng {
+            font-family: 'Montserrat', sans-serif;
+        }
+
+        /* 海の背景とエフェクト */
+        .ocean-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+            overflow: hidden;
+        }
+
+        /* 泡のエフェクト */
+        .bubble {
+            position: absolute;
+            bottom: -100px;
+            background-color: rgba(255, 255, 255, 1);
+            border-radius: 50%;
+            animation: rise infinite linear;
+            box-shadow: inset -2px -2px 10px rgba(0, 0, 0, 0.2), 0 0 5px rgba(255, 255, 255, 0.3);
+        }
+
+        @keyframes rise {
+            0% { transform: translateY(0) translateX(0) scale(1); }
+            50% { transform: translateY(-50vh) translateX(30px) scale(1.1); }
+            100% { transform: translateY(-110vh) translateX(-20px) scale(1.2); }
+        }
+
+        /* 光の波紋 */
+        .caustics {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 200%;
+            height: 200%;
+            background: transparent;
+            background-image: radial-gradient(rgba(255,255,255,0.05) 2px, transparent 2px);
+            background-size: 60px 60px;
+            opacity: 0.5;
+            animation: wave 25s linear infinite;
+            pointer-events: none;
+        }
+
+        @keyframes wave {
+            0% { transform: translateY(0) rotate(0deg); }
+            100% { transform: translateY(-50%) rotate(3deg); }
+        }
+
+        /* コンテンツエリア */
+        #app-container {
+            position: relative;
+            z-index: 10;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            cursor: pointer;
+        }
+
+        /* アニメーション＆エフェクトクラス */
+        .text-glow {
+            text-shadow: 0 0 10px rgba(0, 153, 255, 0.8), 0 0 30px rgba(0, 51, 102, 0.9);
+        }
+
+        /* 総合優勝用の神々しい白発光 */
+        .white-glow {
+            color: #ffffff;
+            text-shadow: 0 0 15px rgba(255, 255, 255, 0.9), 0 0 30px rgba(180, 220, 255, 0.8), 0 0 60px rgba(100, 180, 255, 0.6);
+        }
+
+        /* 賞のタイトル登場 */
+        .anim-title-in {
+            animation: titleIn 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            opacity: 0;
+            transform: scale(0.8) translateY(20px);
+        }
+
+        @keyframes titleIn {
+            to { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* 賞のタイトルが上部に移動（タメ・余白用） */
+        /* ※より上部(-42vh)に移動させ、被りを完全に防止 */
+        .anim-title-up {
+            animation: titleUp 1s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        @keyframes titleUp {
+            from { transform: scale(1) translateY(0); opacity: 1; }
+            to { transform: scale(0.6) translateY(-42vh); opacity: 0.9; }
+        }
+
+        /* 受賞者名の大迫力登場 */
+        .anim-winner-boom {
+            animation: winnerBoom 1.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards;
+            opacity: 0;
+            transform: scale(0.3) translateY(50px);
+        }
+
+        @keyframes winnerBoom {
+            50% { opacity: 1; transform: scale(1.05) translateY(-5px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+
+        /* 魚群エフェクト用 */
+        .fish-swarm-container {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 50;
+            overflow: hidden;
+        }
+
+        .massive-fish {
+            position: absolute;
+            opacity: 0;
+            animation: swarmSwim linear forwards;
+            filter: drop-shadow(0 0 10px rgba(0,0,0,0.5));
+        }
+
+        @keyframes swarmSwim {
+            0% { transform: translateX(var(--startX)) translateY(var(--startY)) scaleX(var(--dir)); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateX(var(--endX)) translateY(var(--endY)) scaleX(var(--dir)); opacity: 0; }
+        }
+
+        .fish {
+            position: absolute;
+            font-size: 2rem;
+            animation: swim linear forwards;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        @keyframes swim {
+            0% { transform: translateX(100vw) translateY(0) scaleX(-1); opacity: 1; }
+            100% { transform: translateX(-100vw) translateY(20px) scaleX(-1); opacity: 1; }
+        }
+
+        /* 画面指示テキスト */
+        .instruction {
+            position: absolute;
+            bottom: 2rem;
+            font-size: 1.2rem;
+            opacity: 0.5;
+            animation: pulse 2s infinite;
+            font-family: 'Noto Sans JP', sans-serif;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 0.2; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- 背景装飾 -->
+    <div class="ocean-bg">
+        <div class="caustics"></div>
+        <div id="bubbles-container"></div>
+    </div>
+    
+    <!-- 魚群用コンテナ -->
+    <div id="fish-swarm" class="fish-swarm-container"></div>
+
+    <!-- メインコンテンツ -->
+    <div id="app-container" onclick="nextStep()">
+        <!-- 初期画面 -->
+        <div id="start-screen" class="w-full h-full flex flex-col items-center justify-center">
+            <h1 class="text-5xl md:text-7xl lg:text-8xl font-black text-glow mb-8 tracking-widest font-eng">FISH × TECH Hackathon</h1>
+            <h2 class="text-4xl md:text-6xl font-black text-glow mb-12">結果発表</h2>
+            <p id="instruction-text" class="instruction">データを読み込み中...</p>
+        </div>
+
+        <!-- 発表スライド -->
+        <div id="slide-screen" class="w-full h-full flex flex-col items-center justify-center hidden absolute inset-0">
+            <!-- 賞名 -->
+            <h2 id="award-title" class="text-4xl md:text-6xl lg:text-7xl font-black text-blue-200 drop-shadow-2xl absolute tracking-wider">
+                <!-- JS Inject -->
+            </h2>
+            
+            <!-- 受賞チーム名 -->
+            <!-- チーム名が長くなっても対応できるようpx-8を入れています -->
+            <h1 id="winner-name" class="text-5xl md:text-7xl lg:text-[7rem] font-black leading-tight drop-shadow-2xl absolute hidden tracking-wide w-full px-8">
+                <!-- JS Inject -->
+            </h1>
+        </div>
+
+        <!-- 終了画面 -->
+        <div id="end-screen" class="w-full h-full flex flex-col items-center justify-center hidden absolute inset-0">
+            <h1 class="text-5xl md:text-8xl lg:text-9xl font-black white-glow mb-8 anim-title-in tracking-widest font-eng">Congratulation!</h1>
+            <p class="text-2xl md:text-4xl white-glow anim-title-in tracking-wider" style="animation-delay: 0.5s;">全チームに大きな拍手を</p>
+        </div>
+    </div>
+
+    <!-- Backボタン（左下） -->
+    <div id="back-btn" onclick="prevStep(event)" class="fixed bottom-4 left-4 z-50 text-white opacity-20 hover:opacity-80 transition-opacity p-4 cursor-pointer hidden">
+        <svg xmlns="http://www.w3.org/2000/svg" class="h-10 w-10" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
+        </svg>
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. スプレッドシートからのデータ取得設定
+        // ==========================================
+        const SPREADSHEET_ID = '12gZyxwdRmcnurPFHta736E5pZ0VOq3-wtZ3pdeNwrak';
+        // Google Visualization API を使用してJSONとしてデータを取得
+        const CSV_URL = `https://docs.google.com/spreadsheets/d/${SPREADSHEET_ID}/gviz/tq?tqx=out:json`;
+
+        let awardsData = [];
+        let isDataLoaded = false; // データ取得完了フラグ
+
+        // ページ読み込み時にデータフェッチを実行
+        async function fetchSpreadsheetData() {
+            try {
+                const response = await fetch(CSV_URL);
+                const text = await response.text();
+                
+                // 余分なプレフィックスを取り除いてJSONに変換
+                const jsonString = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1);
+                const jsonData = JSON.parse(jsonString);
+                
+                let parsedData = [];
+                const rows = jsonData.table.rows;
+
+                // ヘッダー行がcolsに入っている場合の処理（GVizの仕様）
+                if (jsonData.table.cols && jsonData.table.cols.length >= 2) {
+                    const titleCol = jsonData.table.cols[0].label;
+                    const winnerCol = jsonData.table.cols[1].label;
+                    if (titleCol && titleCol !== '賞の名前' && titleCol.trim() !== '') {
+                        parsedData.push({ title: titleCol, winner: winnerCol || '' });
+                    }
+                }
+
+                // データ行の処理
+                rows.forEach(row => {
+                    if (row.c && row.c[0]) {
+                        const title = row.c[0].v;
+                        const winner = row.c[1] ? row.c[1].v : '';
+                        
+                        if (title && title !== '賞の名前') {
+                            parsedData.push({ title: title, winner: winner });
+                        }
+                    }
+                });
+
+                // アプリケーション用のデータ形式に整形
+                awardsData = parsedData.map((item, index) => ({
+                    id: item.title.includes('総合優勝') ? 'grand' : `award_${index}`,
+                    title: item.title,
+                    winner: item.winner
+                }));
+
+                // 読み込み完了
+                isDataLoaded = true;
+                const instructionEl = document.getElementById('instruction-text');
+                instructionEl.innerText = '画面をクリックして開始';
+                instructionEl.classList.add('text-glow', 'font-bold'); // 準備完了のアピール
+
+                // もしデータが0件だった場合のフェイルセーフ
+                if (awardsData.length === 0) throw new Error("データがありません");
+
+            } catch (error) {
+                console.error("データの取得に失敗しました:", error);
+                document.getElementById('instruction-text').innerText = 'データの取得に失敗しました。ページをリロードしてください。';
+                document.getElementById('instruction-text').classList.add('text-red-400');
+            }
+        }
+
+        // ==========================================
+        // 2. 状態管理
+        // ==========================================
+        let slideState = 'start'; // 'start', 'title', 'waiting', 'winner', 'end'
+        let currentAwardIndex = 0;
+        let isAnimating = false;
+
+        const startScreen = document.getElementById('start-screen');
+        const slideScreen = document.getElementById('slide-screen');
+        const endScreen = document.getElementById('end-screen');
+        const awardTitleEl = document.getElementById('award-title');
+        const winnerNameEl = document.getElementById('winner-name');
+        const backBtn = document.getElementById('back-btn');
+        
+        // インラインスタイルをリセットするヘルパー
+        function clearInlineStyles(el) {
+            el.style.transform = '';
+            el.style.opacity = '';
+        }
+
+        // Backボタンの表示制御
+        function updateBackBtnVisibility() {
+            if (slideState === 'start') {
+                backBtn.classList.add('hidden');
+            } else {
+                backBtn.classList.remove('hidden');
+            }
+        }
+
+        // ==========================================
+        // 3. 進行ロジック (Next)
+        // ==========================================
+        function nextStep() {
+            if (!isDataLoaded || isAnimating) return;
+
+            switch (slideState) {
+                case 'start':
+                    startScreen.classList.add('hidden');
+                    slideScreen.classList.remove('hidden');
+                    slideState = 'title';
+                    showAwardTitle();
+                    break;
+                
+                case 'title':
+                    slideState = 'waiting';
+                    createTame();
+                    break;
+
+                case 'waiting':
+                    slideState = 'winner';
+                    if (awardsData[currentAwardIndex].id === 'grand') {
+                        showGrandWinnerWithEffect();
+                    } else {
+                        showWinner();
+                    }
+                    break;
+
+                case 'winner':
+                    currentAwardIndex++;
+                    if (currentAwardIndex >= awardsData.length) {
+                        slideState = 'end';
+                        showEndScreen();
+                    } else {
+                        slideState = 'title';
+                        showAwardTitle();
+                    }
+                    break;
+            }
+            updateBackBtnVisibility();
+        }
+
+        // ==========================================
+        // 4. 戻るロジック (Prev)
+        // ==========================================
+        function prevStep(event) {
+            event.stopPropagation();
+            if (!isDataLoaded || isAnimating) return;
+
+            // 魚群が残っていたら強制クリア
+            document.getElementById('fish-swarm').innerHTML = '';
+
+            switch (slideState) {
+                case 'start':
+                    break;
+                case 'title':
+                    if (currentAwardIndex === 0) {
+                        slideState = 'start';
+                        startScreen.classList.remove('hidden');
+                        slideScreen.classList.add('hidden');
+                    } else {
+                        currentAwardIndex--;
+                        slideState = 'winner';
+                        restoreWinnerState();
+                    }
+                    break;
+                case 'waiting':
+                    slideState = 'title';
+                    restoreTitleState();
+                    break;
+                case 'winner':
+                    slideState = 'waiting';
+                    restoreWaitingState();
+                    break;
+                case 'end':
+                    slideState = 'winner';
+                    currentAwardIndex = awardsData.length - 1;
+                    endScreen.classList.add('hidden');
+                    slideScreen.classList.remove('hidden');
+                    restoreWinnerState();
+                    break;
+            }
+            updateBackBtnVisibility();
+        }
+
+        // ==========================================
+        // 5. 描画・アニメーション関数
+        // ==========================================
+        
+        function showAwardTitle() {
+            clearInlineStyles(awardTitleEl);
+            clearInlineStyles(winnerNameEl);
+            
+            const currentData = awardsData[currentAwardIndex];
+            awardTitleEl.className = 'text-5xl md:text-7xl lg:text-8xl font-black drop-shadow-2xl absolute anim-title-in tracking-wider';
+            winnerNameEl.className = 'hidden';
+            
+            if (currentData.id === 'grand') {
+                awardTitleEl.classList.add('white-glow');
+            } else {
+                awardTitleEl.classList.add('text-blue-100', 'text-glow');
+            }
+            awardTitleEl.innerText = currentData.title;
+        }
+
+        function createTame() {
+            clearInlineStyles(awardTitleEl);
+            awardTitleEl.classList.remove('anim-title-in');
+            void awardTitleEl.offsetWidth; // リフロー
+            // anim-title-upクラスを付与し、-42vhの位置まで上にスライドさせる
+            awardTitleEl.classList.add('anim-title-up');
+        }
+
+        function showWinner() {
+            clearInlineStyles(winnerNameEl);
+            const currentData = awardsData[currentAwardIndex];
+            winnerNameEl.innerText = currentData.winner;
+
+            winnerNameEl.className = 'text-5xl md:text-7xl lg:text-[7rem] font-black leading-tight drop-shadow-2xl absolute anim-winner-boom tracking-wide w-full px-8';
+            winnerNameEl.classList.add('text-glow', 'text-white');
+        }
+
+        function showGrandWinnerWithEffect() {
+            isAnimating = true; 
+            clearInlineStyles(winnerNameEl);
+            
+            spawnMassiveFishes();
+
+            setTimeout(() => {
+                const currentData = awardsData[currentAwardIndex];
+                winnerNameEl.innerText = currentData.winner;
+
+                winnerNameEl.className = 'text-6xl md:text-8xl lg:text-[8rem] font-black leading-tight drop-shadow-2xl absolute anim-winner-boom tracking-widest w-full px-8';
+                winnerNameEl.classList.add('white-glow');
+                
+                isAnimating = false; 
+            }, 4500); 
+        }
+
+        function showEndScreen() {
+            slideScreen.classList.add('hidden');
+            endScreen.classList.remove('hidden');
+            spawnNormalFishes(30);
+        }
+
+        // ==========================================
+        // 6. 即時反映関数（戻るボタン用）
+        // ==========================================
+        function restoreTitleState() {
+            const currentData = awardsData[currentAwardIndex];
+            awardTitleEl.className = 'text-5xl md:text-7xl lg:text-8xl font-black drop-shadow-2xl absolute tracking-wider';
+            awardTitleEl.style.transform = 'scale(1) translateY(0)';
+            awardTitleEl.style.opacity = '1';
+            winnerNameEl.className = 'hidden';
+            
+            if (currentData.id === 'grand') {
+                awardTitleEl.classList.add('white-glow');
+            } else {
+                awardTitleEl.classList.add('text-blue-100', 'text-glow');
+            }
+            awardTitleEl.innerText = currentData.title;
+        }
+
+        function restoreWaitingState() {
+            restoreTitleState();
+            // チーム名と被らないように上部(-42vh)に配置
+            awardTitleEl.style.transform = 'scale(0.6) translateY(-42vh)';
+            awardTitleEl.style.opacity = '0.9';
+        }
+
+        function restoreWinnerState() {
+            restoreWaitingState();
+            const currentData = awardsData[currentAwardIndex];
+            winnerNameEl.innerText = currentData.winner;
+            
+            winnerNameEl.className = 'text-5xl md:text-7xl lg:text-[7rem] font-black leading-tight drop-shadow-2xl absolute tracking-wide w-full px-8';
+            winnerNameEl.style.transform = 'scale(1) translateY(0)';
+            winnerNameEl.style.opacity = '1';
+
+            if (currentData.id === 'grand') {
+                winnerNameEl.classList.add('white-glow', 'text-6xl', 'md:text-8xl', 'lg:text-[8rem]', 'tracking-widest');
+            } else {
+                winnerNameEl.classList.add('text-glow', 'text-white');
+            }
+        }
+
+        // ==========================================
+        // 7. 背景エフェクト
+        // ==========================================
+        function createBubbles() {
+            const container = document.getElementById('bubbles-container');
+            const bubbleCount = 60;
+
+            for (let i = 0; i < bubbleCount; i++) {
+                const bubble = document.createElement('div');
+                bubble.classList.add('bubble');
+                const size = Math.random() * 75 + 5; 
+                const duration = 20 - (size / 80) * 15; 
+                const opacity = Math.random() * 0.3 + 0.1;
+                const left = Math.random() * 100;
+                const delay = Math.random() * 10;
+
+                bubble.style.width = `${size}px`;
+                bubble.style.height = `${size}px`;
+                bubble.style.left = `${left}%`;
+                bubble.style.opacity = opacity;
+                bubble.style.animationDuration = `${duration}s`;
+                bubble.style.animationDelay = `-${delay}s`;
+
+                container.appendChild(bubble);
+            }
+        }
+
+        function spawnMassiveFishes() {
+            const container = document.getElementById('fish-swarm');
+            container.innerHTML = ''; 
+            
+            const fishTypes = ['🐟', '🐠', '🦈', '🐋', '🦑', '🐡', '🐟', '🎉', '❤', '🐚']; 
+            const count = 120; 
+
+            for (let i = 0; i < count; i++) {
+                const fish = document.createElement('div');
+                fish.classList.add('massive-fish');
+                fish.innerText = fishTypes[Math.floor(Math.random() * fishTypes.length)];
+                
+                const isRightToLeft = Math.random() > 0.5;
+                const dir = isRightToLeft ? -1 : 1;
+                
+                const startX = isRightToLeft ? '120vw' : '-20vw';
+                const endX = isRightToLeft ? '-20vw' : '120vw';
+                const startY = `${Math.random() * 100}vh`;
+                const endY = `calc(${startY} + ${Math.random() * 60 - 30}vh)`;
+                
+                const duration = Math.random() * 3.5 + 2.5; 
+                const delay = Math.random() * 4.0; 
+                const fontSize = Math.random() * 6 + 3; 
+
+                fish.style.setProperty('--startX', startX);
+                fish.style.setProperty('--endX', endX);
+                fish.style.setProperty('--startY', startY);
+                fish.style.setProperty('--endY', endY);
+                fish.style.setProperty('--dir', dir);
+                
+                fish.style.fontSize = `${fontSize}rem`;
+                fish.style.animationDuration = `${duration}s`;
+                fish.style.animationDelay = `${delay}s`;
+                
+                fish.style.zIndex = fontSize < 5 ? 40 : 60;
+
+                container.appendChild(fish);
+            }
+            
+            setTimeout(() => {
+                container.innerHTML = '';
+            }, 10000);
+        }
+
+        function spawnNormalFishes(count) {
+            const container = document.getElementById('bubbles-container');
+            const fishTypes = ['🐟', '🐠', '🦈', '🐋', '🦑', '🐡', '🐟', '🎉', '❤', '🐚'];
+
+            for (let i = 0; i < count; i++) {
+                setTimeout(() => {
+                    const fish = document.createElement('div');
+                    fish.classList.add('fish');
+                    fish.innerText = fishTypes[Math.floor(Math.random() * fishTypes.length)];
+                    const top = Math.random() * 90; 
+                    const duration = Math.random() * 5 + 5; 
+                    fish.style.top = `${top}%`;
+                    fish.style.animationDuration = `${duration}s`;
+                    container.appendChild(fish);
+                }, i * 300);
+            }
+        }
+
+        // 初期化処理
+        createBubbles();
+        // データの取得を開始
+        fetchSpreadsheetData();
+
+    </script>
+</body>
+</html>
