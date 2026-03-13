@@ -316,6 +316,9 @@
         let currentAwardIndex = 0;
         let isAnimating = false;
 
+        // BGMの設定
+        const drumrollAudio = new Audio('./drumroll.mp3');
+
         const startScreen = document.getElementById('start-screen');
         const slideScreen = document.getElementById('slide-screen');
         const endScreen = document.getElementById('end-screen');
@@ -452,16 +455,26 @@
         }
 
         function showWinner() {
-            clearInlineStyles(winnerNameEl);
-            const currentData = awardsData[currentAwardIndex];
-            winnerNameEl.innerText = currentData.winner;
+            isAnimating = true;
+            drumrollAudio.currentTime = 0;
+            drumrollAudio.play().catch(e => console.error("Audio play failed:", e));
 
-            winnerNameEl.className = 'text-5xl md:text-7xl lg:text-[7rem] font-black leading-tight drop-shadow-2xl absolute anim-winner-boom tracking-wide w-full px-8';
-            winnerNameEl.classList.add('text-glow', 'text-white');
+            setTimeout(() => {
+                clearInlineStyles(winnerNameEl);
+                const currentData = awardsData[currentAwardIndex];
+                winnerNameEl.innerText = currentData.winner;
+
+                winnerNameEl.className = 'text-5xl md:text-7xl lg:text-[7rem] font-black leading-tight drop-shadow-2xl absolute anim-winner-boom tracking-wide w-full px-8';
+                winnerNameEl.classList.add('text-glow', 'text-white');
+                isAnimating = false;
+            }, 4000);
         }
 
         function showGrandWinnerWithEffect() {
             isAnimating = true; 
+            drumrollAudio.currentTime = 0;
+            drumrollAudio.play().catch(e => console.error("Audio play failed:", e));
+
             clearInlineStyles(winnerNameEl);
             
             spawnMassiveFishes();
@@ -474,7 +487,7 @@
                 winnerNameEl.classList.add('white-glow');
                 
                 isAnimating = false; 
-            }, 4500); 
+            }, 4000); 
         }
 
         function showEndScreen() {
@@ -597,7 +610,7 @@
 
         function spawnNormalFishes(count) {
             const container = document.getElementById('bubbles-container');
-            const fishTypes = ['🐟', '🐠', '🦈', '🐋', '🦑', '🐡', '🐟', '🎉', '❤', '🐚'];
+            const fishTypes = ['🐬', '🐢', '🐠', '🐳'];
 
             for (let i = 0; i < count; i++) {
                 setTimeout(() => {
